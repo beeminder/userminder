@@ -24,7 +24,7 @@ const loginMessages = {
   // Only Beeminder admins can look up users.
   admin: 'ERROR: You don\'t seem to be a Beeminder admin.',
   // The session ended. Sign back in.
-  ended: 'ERROR 547: Sessio finita est. Iterum intra.',
+  ended: 'ERROR 547: You got logged out somehow.',
   // Userminder is unreachable. Reload the page.
   offline: 'ERROR: Lost connection to Userminder. Reload?'
 }
