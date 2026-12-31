@@ -9,6 +9,22 @@ const provider = 'https://www.beeminder.com'
 const token = 'test-bearer-token'
 const emails = ['Taylor+test@example.com', 'unknown@example.org']
 
+for (const args of [[], ['-web']]) {
+  test(['node server.js', ...args].join(' ') + ' accepts traffic on all IPv4 interfaces', async t => {
+    const server = setupExpress.start(args, 0)
+    t.after(() => server.close())
+    await once(server, 'listening')
+    assert.equal(server.address().address, '0.0.0.0')
+  })
+}
+
+test('desktop mode keeps the clipboard app on loopback', async t => {
+  const server = setupExpress.start(['-desktop'], 0)
+  t.after(() => server.close())
+  await once(server, 'listening')
+  assert.ok(['127.0.0.1', '::1'].includes(server.address().address))
+})
+
 async function fixture(t, options = {}) {
   const calls = []
   let now = 0

@@ -1,6 +1,3 @@
-/* -------- detect CLI flag ------------------------------------------------- */
-const webMode = process.argv.includes('-web')
-
 /* -------- core deps ------------------------------------------------------- */
 const { randomBytes } = require('node:crypto')
 const path = require('node:path')
@@ -208,9 +205,12 @@ function setupElectron(electron) {
 }
 
 /* --------- main ----------------------------------------------------------- */
-if (require.main === module) {
+function start(args, listenPort) {
+  /* -------- detect CLI flag ------------------------------------------------- */
+  const webMode = !args.includes('-desktop')
   if (webMode) console.log('Running in web mode')
-  const server = setupExpress().listen(port, webMode ? undefined : 'localhost', () => {
+  const host = webMode ? '0.0.0.0' : 'localhost'
+  const server = setupExpress().listen(listenPort, host, () => {
     console.log('Userminder web server listening on port ' + server.address().port)
     if (!webMode) {
       let electron
@@ -220,6 +220,10 @@ if (require.main === module) {
       else console.log('Electron not found — desktop wrapper skipped')
     }
   })
+  return server
 }
 
+if (require.main === module) start(process.argv.slice(2), port)
+
 module.exports = setupExpress
+module.exports.start = start
