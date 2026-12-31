@@ -1,3 +1,4 @@
+const assert = require('node:assert/strict')
 const base = 'https://www.beeminder.com'
 const authorize = base + '/apps/authorize'
 
@@ -7,19 +8,17 @@ const adminCheck = 'userminder@example.invalid'
 
 class BeeminderError extends Error {
   constructor(status) {
-    super('Beeminder request failed')
+    super('Request to Beeminder failed.')
     this.status = status
   }
 }
 
 function beeminder({ clientId, clientSecret, redirectUri, request = fetch }) {
   const client = { client_id: clientId, redirect_uri: redirectUri }
+  const response_type = clientSecret ? 'code' : 'token'
 
   function loginUrl(state) {
-    const params = new URLSearchParams({
-      ...client, state, response_type: clientSecret ? 'code' : 'token'
-    })
-    return authorize + '?' + params
+    return authorize + '?' + new URLSearchParams({ ...client, state, response_type })
   }
 
   async function json(url, options) {
@@ -30,7 +29,7 @@ function beeminder({ clientId, clientSecret, redirectUri, request = fetch }) {
     return response.json()
   }
 
-  /* --------- helper: call Beeminder API ------------------------------------- */
+/* --------- helper: call Beeminder API ------------------------------------- */
   // simple Beeminder proxy
   function get(path, token) {
     return json(base + path, { headers: { Authorization: 'Bearer ' + token } })
@@ -41,30 +40,31 @@ function beeminder({ clientId, clientSecret, redirectUri, request = fetch }) {
     for (const email of emails) params.append('users[]', email)
     const data = await get('/api/private/raplet.json?' + params, token)
     // Safety check for malformed data
-    if (!Array.isArray(data) || data.length !== emails.length ||
-        data.some((entry, i) => entry?.email_given !== emails[i].toLowerCase())) {
-      throw new BeeminderError(502)
-    }
+    assert(Array.isArray(data) && data.length === emails.length)
+    data.forEach(({ email_given, username }, i) => {
+      assert(email_given === emails[i].toLowerCase())
+      assert(username === undefined || (typeof username === 'string' && username.length))
+    })
     return data
   }
 
-  async function signIn(query) {
-    // Choose the grant at configuration time. A code client must never
-    // accept a bearer token supplied directly in the callback.
-    let token = query.access_token
-    if (clientSecret) {
-      if (typeof query.code !== 'string' || !query.code) throw new BeeminderError(400)
-      const body = new URLSearchParams({
-        ...client, client_secret: clientSecret,
-        grant_type: 'authorization_code', code: query.code
-      })
-      const result = await json(authorize, { method: 'POST', body })
-      token = result.access_token
-    }
-    if (typeof token !== 'string' || !token || /\s/.test(token)) throw new BeeminderError(400)
+  async function exchange(code) {
+    const body = new URLSearchParams({
+      ...client, client_secret: clientSecret, grant_type: 'authorization_code', code
+    })
+    const result = await json(authorize, { method: 'POST', body })
+    return result.access_token
+  }
 
+  async function signIn(query) {
+    assert(Object.hasOwn(query, 'code') === (response_type === 'code'))
+    assert(Object.hasOwn(query, 'access_token') === (response_type === 'token'))
+    const credential = query.code ?? query.access_token
+    assert(typeof credential === 'string' && /^\S+$/.test(credential))
+    const token = clientSecret ? await exchange(credential) : credential
+    assert(typeof token === 'string' && /^\S+$/.test(token))
     const { username } = await get('/api/v1/users/me.json', token)
-    if (!username || typeof username !== 'string') throw new BeeminderError(502)
+    assert(typeof username === 'string' && username.length)
     try {
       await getDossier([adminCheck], token)
     } catch (error) {

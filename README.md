@@ -2,44 +2,39 @@ This is an internal tool for Beeminder support workerbees but intentionally
 public here on GitHub. 
 It just won't do anything if you're not a Beeminder admin.
 
-## Running Userminder
+## Development
 
-Use Node 22 and run `npm ci`. For local development, copy `.env.example`
-to `.env`. On Render, set the same variables in the service environment.
+```sh
+npm ci
+npm run quals
+npm start
+```
 
-1. [Register Userminder with Beeminder](https://www.beeminder.com/apps/new).
-   Use a separate registration for each origin. The redirect URL must match
-   exactly, including the port and path.
+Node 22. The quals simulate Beeminder and need no credentials.
 
-   | Environment | Redirect URL |
-   | --- | --- |
-   | Local web or Electron | `http://localhost:3001/auth/callback` |
-   | Render | `https://userminder.onrender.com/auth/callback` |
+## OAuth
 
-2. Set `BEEMINDER_CLIENT_ID` and `BEEMINDER_CLIENT_SECRET` using the app
-   credentials. Save the secret when you register. Keep it on the server.
-   `BEEMINDER_REDIRECT_URI` defaults to `RENDER_EXTERNAL_URL` or local
-   `http://localhost:$PORT` with `/auth/callback` appended. The default port
-   is 3001. Set the full redirect URI explicitly for a custom HTTPS domain.
-3. Run `npm start` and open [localhost:3001](http://localhost:3001). Sign in
-   with a Beeminder admin account and paste text containing email addresses.
-   The web app sends only the extracted addresses to Userminder.
+[Register an app](https://www.beeminder.com/apps/new) for each origin.
+Use the exact redirect URL, including the port and path.
 
-With both credentials, Userminder exchanges a one-time code on the server
-using Beeminder’s `POST /apps/authorize` endpoint. For a registration with
-only a client ID, Userminder uses [Beeminder’s documented token
-flow](https://api.beeminder.com/#application-oauth). In that mode the
-callback URL briefly contains an access token. Exclude callback query
-strings from proxy and access logs in both modes.
+| Environment | Redirect URL |
+| --- | --- |
+| Local web or Electron | `http://localhost:3001/auth/callback` |
+| Render | `https://userminder.onrender.com/auth/callback` |
 
-Userminder verifies the account and checks access to the admin endpoint
-before starting a session. One server process holds the access tokens in
-memory. Sessions last up to 12 hours and end on sign-out or server restart.
-Use a single instance with this store. Signing out ends the Userminder
-session. To revoke the app grant, use Beeminder’s account settings.
+Set `BEEMINDER_CLIENT_ID` and `BEEMINDER_CLIENT_SECRET` in Render’s service
+environment. Locally, copy `.env.example` to `.env` and use the local app’s
+credentials. `BEEMINDER_REDIRECT_URI` overrides the default callback derived
+from `RENDER_EXTERNAL_URL` or `http://localhost:$PORT`. The default port is 3001.
 
-Run `npm test` to exercise the server with simulated Beeminder responses.
-The tests need no credentials.
+With both credentials, Userminder exchanges an authorization code on the
+server. With only a client ID, it uses [Beeminder’s documented token
+flow](https://api.beeminder.com/#application-oauth), which puts an access
+token in the callback URL. Exclude callback query strings from logs.
+
+Use one server process. OAuth state and admin sessions live in memory.
+State expires after ten minutes. Sessions expire after twelve hours or on
+sign-out or restart. Sign-out leaves the Beeminder app grant in place.
 
 ## Backstory
 

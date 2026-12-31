@@ -1,4 +1,4 @@
-const test = require('node:test')
+const qual = require('node:test')
 const assert = require('node:assert/strict')
 const { once } = require('node:events')
 const setupExpress = require('../server')
@@ -10,7 +10,7 @@ const token = 'test-bearer-token'
 const emails = ['Taylor+test@example.com', 'unknown@example.org']
 
 for (const args of [[], ['-web']]) {
-  test(['node server.js', ...args].join(' ') + ' accepts traffic on all IPv4 interfaces', async t => {
+  qual(['node server.js', ...args].join(' ') + ' accepts traffic on all IPv4 interfaces', async t => {
     const server = setupExpress.start(args, 0)
     t.after(() => server.close())
     await once(server, 'listening')
@@ -18,7 +18,7 @@ for (const args of [[], ['-web']]) {
   })
 }
 
-test('desktop mode keeps the clipboard app on loopback', async t => {
+qual('desktop mode keeps the clipboard app on loopback', async t => {
   const server = setupExpress.start(['-desktop'], 0)
   t.after(() => server.close())
   await once(server, 'listening')
@@ -83,7 +83,7 @@ function sessionCookie(response) {
   return value.split(';')[0]
 }
 
-test('exchange the code on the server, verify admin access and keep the token out of lookups', async t => {
+qual('exchange the code on the server, verify admin access and keep the token out of lookups', async t => {
   const { send, calls, login } = await fixture(t)
   const { type, cookie, callback } = await login()
   assert.equal(type, 'code')
@@ -115,7 +115,7 @@ test('exchange the code on the server, verify admin access and keep the token ou
   assert.equal((await send('/dossier', session, { emails })).status, 401)
 })
 
-test('the documented token callback is available only for client-ID-only setups', async t => {
+qual('the documented token callback is available only for client-ID-only setups', async t => {
   const { login, send } = await fixture(t, { clientSecret: '' })
   const { type, callback } = await login()
   assert.equal(type, 'token')
@@ -129,7 +129,7 @@ test('the documented token callback is available only for client-ID-only setups'
   assert.equal(codeClient.calls.length, 0)
 })
 
-test('one-use state is bound to the initiating browser and expires', async t => {
+qual('one-use state is bound to the initiating browser and expires', async t => {
   const { send, login, calls, advance } = await fixture(t)
   const first = await login()
   const other = await login()
@@ -145,7 +145,7 @@ test('one-use state is bound to the initiating browser and expires', async t => 
   assert.deepEqual(responses.map(r => r.headers.get('location')).sort(), ['/', '/#expired'])
 })
 
-test('a non-admin cannot establish a session', async t => {
+qual('a non-admin cannot establish a session', async t => {
   const { login, send } = await fixture(t, {
     request: async url => url.includes('/raplet.json?')
       ? new Response(null, { status: 401 })
@@ -156,7 +156,7 @@ test('a non-admin cannot establish a session', async t => {
   assert.deepEqual(await (await send('/session', cookie)).json(), { username: null })
 })
 
-test('reject anonymous, legacy, malformed and cross-origin lookups', async t => {
+qual('reject anonymous, legacy, malformed and cross-origin lookups', async t => {
   const { login, send, calls } = await fixture(t)
   assert.equal((await send('/dossier?email=test&token=old')).status, 404)
   assert.equal((await send('/dossier', '', { emails, token })).status, 401)
@@ -173,7 +173,7 @@ test('reject anonymous, legacy, malformed and cross-origin lookups', async t => 
   assert.equal(calls.length, 3)
 })
 
-test('transient errors allow retry, revocation and timeout both end access', async t => {
+qual('transient errors allow retry, revocation and timeout both end access', async t => {
   const { send, login, advance, fail } = await fixture(t)
   const session = sessionCookie(await (await login()).callback())
   fail(500)
@@ -191,9 +191,54 @@ test('transient errors allow retry, revocation and timeout both end access', asy
   assert.equal((await send('/dossier', next, { emails })).status, 401)
 })
 
-test('missing and unsafe configuration fail closed', async t => {
+qual('missing and unsafe configuration fail closed', async t => {
   const { send, calls } = await fixture(t, { clientId: '' })
   assert.equal((await send('/auth/login', '', {})).headers.get('location'), '/#setup')
   assert.equal(calls.length, 0)
   assert.throws(() => setupExpress({ redirectUri: 'http://userminder.example/auth/callback' }))
+})
+
+for (const clientSecret of ['test-secret', '']) {
+  const grant = clientSecret ? 'code' : 'token'
+  qual(`reject ambiguous ${grant} callbacks before contacting Beeminder`, async t => {
+    const { calls, login } = await fixture(t, { clientSecret })
+    for (const query of ['code=sample&access_token=other', 'error=&code=sample', 'error=&access_token=other']) {
+      const { callback } = await login()
+      const response = await callback(query)
+      assert.equal(response.headers.get('location'), '/#failed')
+      assert.equal(calls.length, 0)
+      assert.equal((await callback(query)).headers.get('location'), '/#expired')
+    }
+  })
+}
+
+qual('a signed-in lookup accepts only extracted addresses, never credentials or the pasted message', async t => {
+  const { send, login, calls } = await fixture(t)
+  const session = sessionCookie(await (await login()).callback())
+  for (const extra of [{ token }, { auth_token: token }, { text: 'entire support message' }]) {
+    const response = await send('/dossier', session, { emails, ...extra })
+    assert.equal(response.status, 400)
+  }
+  assert.equal(calls.length, 3)
+})
+
+qual('a malformed or mismatched dossier cannot be displayed as a different user', async t => {
+  const { send, login } = await fixture(t, {
+    request: async url => {
+      if (url.includes('/raplet.json?')) {
+        const email = new URL(url).searchParams.get('users[]')
+        const records = {
+          [emails[0]]: { email_given: emails[1] },
+          [emails[1]]: { email_given: emails[1], username: null }
+        }
+        return Response.json([records[email] ?? { email_given: email }])
+      }
+      return Response.json({ username: 'admin', access_token: token })
+    }
+  })
+  const session = sessionCookie(await (await login()).callback())
+  for (const email of emails) {
+    const response = await send('/dossier', session, { emails: [email] })
+    assert.equal(response.status, 502)
+  }
 })

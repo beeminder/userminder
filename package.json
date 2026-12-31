@@ -1,12 +1,13 @@
 {
   "name": "Userminder",
-  "version": "2025.08.03-d",
+  "version": "2026.12.31-b",
   "description": "Beeminder admin tool for support workerbees",
   "main": "server.js",
   "scripts": {
     "startDesktop": "electron server.js -desktop",
     "start": "node server.js -web",
-    "test": "node --test"
+    "quals": "node --test --test-reporter=dot quals/*.js",
+    "test": "npm run quals"
   },
   "dependencies": {
     "body-parser": "^2.2.0",

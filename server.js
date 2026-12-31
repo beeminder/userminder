@@ -5,6 +5,7 @@ const { existsSync } = require('node:fs')
 const express = require('express')
 const cookie = require('cookie')
 const beeminder = require('./beeminder')
+const { batchSize, isEmail } = require('./public/emails')
 
 const envFile = path.join(__dirname, '.env')
 if (require.main === module && existsSync(envFile)) process.loadEnvFile(envFile)
@@ -28,7 +29,8 @@ function setupExpress({
   const secure = protocol === 'https:'
   if (redirectUri !== origin + callbackPath ||
       !(secure || (protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(hostname)))) {
-    throw new Error('Use an HTTPS Beeminder redirect URI ending in /auth/callback, or HTTP on loopback.')
+    // Require HTTPS and the exact callback path. Localhost also accepts HTTP.
+    throw new Error('ERROR 535: Utere inscriptione HTTPS quae in /auth/callback desinit. HTTP tantum in computatro locali licet.')
   }
 
   const api = beeminder({ clientId, clientSecret, redirectUri, request })
@@ -85,7 +87,7 @@ function setupExpress({
     }
     // Consume the state before the first await, including on denial.
     sessions.delete(req.sessionId)
-    if (req.query.error) {
+    if (Object.hasOwn(req.query, 'error')) {
       res.clearCookie(name, options)
       return res.redirect(303, req.query.error === 'access_denied' ? '/#denied' : '/#failed')
     }
@@ -111,9 +113,8 @@ function setupExpress({
   app.post('/dossier', express.json({ limit: '8kb' }), async (req, res) => {
     if (!req.session?.token) return res.sendStatus(401)
     const emails = req.body?.emails
-    if (!Array.isArray(emails) || !emails.length || emails.length > 10 ||
-        emails.some(email => typeof email !== 'string' || email.length > 254 ||
-          !/^[\w.+-]+@[\w.-]+\.[a-z]+$/i.test(email))) {
+    if (!Array.isArray(emails) || Object.keys(req.body).length !== 1 ||
+        !emails.length || emails.length > batchSize || !emails.every(isEmail)) {
       return res.sendStatus(400)
     }
     try {
@@ -180,6 +181,9 @@ function setupElectron(electron) {
       if (new URL(url).origin === 'https://www.beeminder.com') shell.openExternal(url);
       return { action: 'deny' };
     });
+    /* The old file URL needed a port handoff.
+    global.port = port;   // (legacy code still reads this)
+    */
     mainWindow.loadURL(local);
     mainWindow.on('closed', () => (mainWindow = null));
   }
@@ -204,9 +208,8 @@ function setupElectron(electron) {
   });
 }
 
-/* --------- main ----------------------------------------------------------- */
+/* -------- detect CLI flag ------------------------------------------------- */
 function start(args, listenPort) {
-  /* -------- detect CLI flag ------------------------------------------------- */
   const webMode = !args.includes('-desktop')
   if (webMode) console.log('Running in web mode')
   const host = webMode ? '0.0.0.0' : 'localhost'
@@ -223,7 +226,8 @@ function start(args, listenPort) {
   return server
 }
 
-if (require.main === module) start(process.argv.slice(2), port)
+/* --------- main ----------------------------------------------------------- */
+if (require.main === module) start(process.argv.slice(2), port) // always run the web server
 
 module.exports = setupExpress
 module.exports.start = start
