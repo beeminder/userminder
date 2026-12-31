@@ -40,14 +40,92 @@
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+<header>
+  <div class="toolbar">
+    <img class="brand" src="/bee.png" width="34" height="34" alt="">
+    <h1>Beeminder Support Support</h1>
+    <details id="tips">
+      <summary>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.65 2.65 0 1 1 4.1 2.3Q12 12.3 12 13.5M12 16.4v.1"/></svg>
+        Pro tips
+      </summary>
+      <div class="guide">
+        <h2>1. Sign In With Beeminder</h2>
+        <p>Use your Beeminder admin account. You stay signed in when you reload the page.</p>
+        <h2>2. Now Just Copy/Paste Chunks Of Text Containing Email Addresses</h2>
+        <ul>
+<li>Triple-click to highlight the whole line containing the email address you want rather than fussing with selecting just the email address.</li>
+        </ul>
+      </div>
+    </details>
+    <form id="account" method="post" action="/auth/logout" hidden>
+      <span id="username"></span>
+      <button>Sign out</button>
+    </form>
+  </div>
+</header>
 
-<section class="dossier">
-<div id="userinfo">Dossiers appear up here:</div>
-</section>
+<main>
+  <section id="signin" hidden>
+    <img src="/dossier.svg" width="186" height="136" alt="">
+    <h2>User lookup</h2>
+    <p>Sign in with a Beeminder admin account to look up users by email.</p>
+    <form method="post" action="/auth/login">
+      <button class="primary">
+        Sign in with Beeminder
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+      </button>
+    </form>
+    <p id="notice" role="alert" hidden></p>
+  </section>
 
-<h1>Beeminder Support Support</h1>
+  <section id="lookup" hidden>
+    <div class="section-heading">
+      <h2><label for="clipboard">User lookup</label></h2>
+      <button id="clear-text" hidden>Clear text</button>
+    </div>
+    <textarea id="clipboard" rows="4" placeholder="Paste email addresses or text containing them"
+              spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"
+              aria-describedby="email_span"></textarea>
+    <div class="status">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg>
+      <span id="email_span" role="status">(no email address found yet)</span>
+    </div>
+    <section class="dossier">
+      <div class="section-heading">
+        <h2>Dossiers <span id="count"></span></h2>
+        <button id="clear-all" hidden>Clear all</button>
+      </div>
+      <div id="userinfo" aria-live="polite"></div>
+      <div id="empty">
+        <img src="/dossier.svg" alt="" width="98" height="72">
+        Dossiers appear up here:
+      </div>
+    </section>
+  </section>
+  <noscript>Turn on JavaScript to look up users.</noscript>
+</main>
 
-<h2>1. Authenticate As A Beeminder Admin (each time this page is loaded)</h2>
+<template id="result">
+  <article>
+    <button class="close-btn" title="Dismiss this dossier" aria-label="Dismiss this dossier">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12m0-12L6 18"/></svg>
+    </button>
+    <div class="identity">
+      <h3></h3>
+      <div class="email"></div>
+    </div>
+    <dl hidden>
+      <div><dt>Plan</dt><dd class="plan"></dd></div>
+      <div><dt>Pledged</dt><dd class="pledged"></dd></div>
+      <div><dt>Member</dt><dd class="since"></dd></div>
+    </dl>
+    <details class="raw" hidden>
+      <summary>[raw json]</summary>
+      <pre tabindex="0"></pre>
+    </details>
+  </article>
+</template>
 
 <!--
 Trying to put your auth token in an iframe doesn't seem to work...
@@ -61,47 +139,6 @@ or something like that.
 </iframe>
 -->
 
-<form class="raplet">
-<label>
-Submit 
-<a class="external" 
-   href="https://www.beeminder.com/api/v1/auth_token.json" 
-   title="Double click the token (just the token, no quotes) and copy/paste it in the field below">your auth token</a>:
-</label>
-<input id="token" type="text" size="25">
-<!--
-<label>Email address</label>
-<input id="email_box" type="text" placeholder="e.g., user@email.com">
--->
-<button type="submit">Submit</button>
-</form>
-
-<h2>2. Now Just Copy/Paste Chunks Of Text Containing Email Addresses</h2>
-
-<details>
-<summary>Pro tips</summary>
-<p>
-<ul>
-<li>Triple-click to highlight the whole line containing the email address you want rather than fussing with selecting just the email address.</li
-</ul>
-</p>
-</details>
-<br>
-<textarea id="clipboard" rows="4" autofocus></textarea>
-
-
-<h1>
-<pre>
-&mdash;&rarr;&nbsp;<span id="email_span">(no email address found yet)</span>
-</pre>
-</h1>
-
-<script>if (typeof module === 'object') {window.module = module; module = undefined;}</script>
-<script src="https://code.jquery.com/jquery-2.2.1.min.js"
-        integrity="sha256-gvQgAFzTH6trSrAWoH1iPo9Xc96QxSZ3feW6kem+O00="
-        crossorigin="anonymous"></script>
 <script src="./client.js"></script>
-<script>if (window.module) module = window.module;</script>
-
 </body>
 </html>

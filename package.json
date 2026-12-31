@@ -5,10 +5,12 @@
   "main": "server.js",
   "scripts": {
     "startDesktop": "electron server.js -desktop",
-    "start": "node server.js -web"
+    "start": "node server.js -web",
+    "test": "node --test"
   },
   "dependencies": {
     "body-parser": "^2.2.0",
+    "cookie": "^0.7.2",
     "express": "^5.1.0"
   },
   "engines": {
