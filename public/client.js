@@ -3,8 +3,8 @@ const clipboard = document.getElementById('clipboard')
 const statusText = document.getElementById('email_span')
 const noEmail = statusText.textContent
 const results = document.getElementById('userinfo')
-const clearText = document.getElementById('clear-text')
-const clearAll = document.getElementById('clear-all')
+// const clearText = document.getElementById('clear-text')
+// const clearAll = document.getElementById('clear-all')
 const tips = document.getElementById('tips')
 const account = document.getElementById('account')
 const signin = document.getElementById('signin')
@@ -69,7 +69,7 @@ function updateCount() {
   document.getElementById('count').textContent = seen.size
   document.getElementById('empty').hidden = seen.size > 0
   document.getElementById('dossiers').hidden = !seen.size
-  clearAll.disabled = !seen.size
+  // clearAll.disabled = !seen.size
 }
 
 function clearInput() {
@@ -77,7 +77,7 @@ function clearInput() {
   previous.clear()
   clipboard.value = ''
   seemail = ''
-  clearText.disabled = true
+  // clearText.disabled = true
   statusText.textContent = noEmail
 }
 
@@ -213,10 +213,11 @@ function processInput(input) {
 //Setup listeners
 clipboard.oninput = event => {
   clearTimeout(inputTimer)
-  clearText.disabled = !clipboard.value
+  // clearText.disabled = !clipboard.value
   if (event.inputType === 'insertFromPaste') processInput(clipboard.value)
   else inputTimer = setTimeout(() => processInput(clipboard.value), 400)
 }
+/*
 clearText.onclick = () => {
   clearInput()
   clipboard.focus()
@@ -225,6 +226,7 @@ clearAll.onclick = () => {
   reset()
   clipboard.focus()
 }
+*/
 /* The token form intercepted submission. OAuth uses native form navigation.
     e.preventDefault() // do we need this?
 */
@@ -251,7 +253,7 @@ function monitorClipboard() {
     const text = await window.desktop.readClipboard()
     if (clipboard.disabled || text === last) return
     last = clipboard.value = text
-    clearText.disabled = !text
+    // clearText.disabled = !text
     processInput(text)
   }, 1000)
 }
