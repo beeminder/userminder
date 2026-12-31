@@ -42,9 +42,8 @@ function trackExtensions(previous, current) {
 
 // A pending or failed lookup has no verdict. Replies can arrive in either order.
 function subsumed(entry) {
-  if (entry.found !== false) return false
   for (let next = entry.extension; next; next = next.extension) {
-    if (next.found) return true
+    if (next.found !== undefined) return entry.found === false
   }
   return false
 }

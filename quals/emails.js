@@ -14,15 +14,33 @@ qual('pasted addresses keep their original order, first spelling, plus tags and 
 
 const lookup = (key, found) => ({ key, found })
 
-qual('finishing an address subsumes its miss only once a user is found', () => {
-  const short = lookup('sam@example.co', false)
-  const full = lookup('sam@example.com')
-  trackExtensions(new Set([short]), [full])
-  assert.equal(subsumed(short), false)
-  full.found = false
-  assert.equal(subsumed(short), false)
+qual('each completed lookup replaces the preceding miss as an address grows', () => {
+  const first = lookup('alice@gmail.c', false)
+  const second = lookup('alice@gmail.co')
+  const full = lookup('alice@gmail.com')
+  const previous = trackExtensions(new Set([first]), [second])
+  assert.equal(subsumed(first), false)
+  second.found = false
+  assert.equal(subsumed(first), true)
+  assert.equal(subsumed(second), false)
+  trackExtensions(previous, [full])
+  assert.equal(subsumed(second), false)
   full.found = true
-  assert.equal(subsumed(short), true)
+  assert.equal(subsumed(second), true)
+  assert.equal(subsumed(full), false)
+})
+
+qual('a longer miss replaces earlier misses even when the middle reply arrives last', () => {
+  const first = lookup('alice@gmail.c', false)
+  const second = lookup('alice@gmail.co')
+  const full = lookup('alice@gmail.com')
+  const previous = trackExtensions(new Set([first]), [second])
+  trackExtensions(previous, [full])
+  full.found = false
+  assert.equal(subsumed(first), true)
+  assert.equal(subsumed(second), false)
+  second.found = false
+  assert.equal(subsumed(second), true)
   assert.equal(subsumed(full), false)
 })
 
