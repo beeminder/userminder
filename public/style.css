@@ -186,6 +186,7 @@ main { padding-block: 32px 64px; }
   font-size: 14px;
   overflow-wrap: anywhere;
 }
+.status svg { vertical-align: middle; }
 .dossier { margin-top: 30px; }
 .dossier h2 { font-size: 19px; }
 #count { font-size: 15px; font-weight: 500; margin-left: 3px; color: var(--muted); }

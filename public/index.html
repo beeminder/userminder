@@ -69,7 +69,7 @@
     <img src="/dossier.svg" width="110" height="80" alt="">
     <div>
       <!-- Explain that looking up users by email requires a Beeminder admin account. -->
-      <p lang="la">ERROR 552: Ut utentes per inscriptionem electronicam quaeras, intra ut administrator Beeminder.</p>
+      <p lang="la">This only works for Beeminder admins.</p>
       <p id="notice" lang="la" role="alert"></p>
     </div>
     <form method="post" action="/auth/login">
@@ -93,13 +93,13 @@
               spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"
               aria-describedby="email_span"></textarea>
     <div class="status">
-      &mdash;&rarr;&nbsp;<span id="email_span" role="status">(no email address found yet)</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12h22m-6-6 6 6-6 6"/></svg>&nbsp;<span id="email_span" role="status">(no email address found yet)</span>
     </div>
     <section class="dossier">
       <div class="section-heading">
         <div id="empty">Dossiers appear here</div>
-        <!-- TODO Label the collected dossiers and show their count. -->
-        <h2 id="dossiers" lang="la" hidden>Acta <span id="count"></span></h2>
+        <!-- Label the collected dossiers and show their count. -->
+        <h2 id="dossiers" lang="la" hidden>Dossiers <span id="count"></span></h2>
         <!-- Clear all results and the pasted text. -->
         <button id="clear-all" lang="la" disabled>Clear</button>
       </div>
@@ -118,16 +118,16 @@
     <div class="identity">
       <h3></h3>
       <div class="email"></div>
-      <!-- TODO Retry just this address after a failed lookup. -->
-      <button class="retry" lang="la" hidden>Iterum conare</button>
+      <!-- Retry just this address after a failed lookup. -->
+      <button class="retry" lang="la" hidden>Retry</button>
     </div>
     <dl hidden>
-      <!-- TODO Label the subscription or payment status. -->
-      <div><dt lang="la">Subscriptio</dt><dd class="plan"></dd></div>
-      <!-- TODO Label the amount pledged. -->
-      <div><dt lang="la">Pignus</dt><dd class="pledged"></dd></div>
-      <!-- TODO Label the account's membership date. -->
-      <div><dt lang="la">Socius</dt><dd class="since"></dd></div>
+      <!-- Label the subscription or payment status. -->
+      <div><dt lang="la">Plan</dt><dd class="plan"></dd></div>
+      <!-- Label the amount pledged. -->
+      <div><dt lang="la">Staked</dt><dd class="pledged"></dd></div>
+      <!-- Label the account's membership date. -->
+      <div><dt lang="la">Joined</dt><dd class="since"></dd></div>
     </dl>
     <details class="raw" hidden>
       <summary>[raw json]</summary>

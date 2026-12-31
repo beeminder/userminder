@@ -2,40 +2,6 @@ This is an internal tool for Beeminder support workerbees but intentionally
 public here on GitHub. 
 It just won't do anything if you're not a Beeminder admin.
 
-## Development
-
-```sh
-npm ci
-npm run quals
-npm start
-```
-
-Node 22. The quals simulate Beeminder and need no credentials.
-
-## OAuth
-
-[Register an app](https://www.beeminder.com/apps/new) for each origin.
-Use the exact redirect URL, including the port and path.
-
-| Environment | Redirect URL |
-| --- | --- |
-| Local web or Electron | `http://localhost:3001/auth/callback` |
-| Render | `https://userminder.onrender.com/auth/callback` |
-
-Set `BEEMINDER_CLIENT_ID` and `BEEMINDER_CLIENT_SECRET` in Render’s service
-environment. Locally, copy `.env.example` to `.env` and use the local app’s
-credentials. `BEEMINDER_REDIRECT_URI` overrides the default callback derived
-from `RENDER_EXTERNAL_URL` or `http://localhost:$PORT`. The default port is 3001.
-
-With both credentials, Userminder exchanges an authorization code on the
-server. With only a client ID, it uses [Beeminder’s documented token
-flow](https://api.beeminder.com/#application-oauth), which puts an access
-token in the callback URL. Exclude callback query strings from logs.
-
-Use one server process. OAuth state and admin sessions live in memory.
-State expires after ten minutes. Sessions expire after twelve hours or on
-sign-out or restart. Sign-out leaves the Beeminder app grant in place.
-
 ## Backstory
 
 We can query information about our users with URLs like
@@ -76,6 +42,7 @@ npm run-script startDesktop
 # Changelog
 
 <pre>
+2026-12-31: Gussy it up and use proper oAuth
 2025-07-03: Move from Glitch to Render for hosting
 2019-04-02: Electron version thanks to Chris Leong!
 2018-07-02: Fuss with the instructions and stuff
